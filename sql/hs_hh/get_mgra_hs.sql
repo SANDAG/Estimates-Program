@@ -94,7 +94,7 @@ DECLARE @qry NVARCHAR(max) = '
                 OR [lu] BETWEEN 9700 AND 9709
                 THEN ''Multifamily''
             WHEN [lu] = 1300 THEN ''Mobile Home''
-            ELSE CONVERT(nvarchar, [lu])
+            ELSE NULL  -- Fail execution if non-compatible land use is encountered
         END AS [structure_type],
         [du],
         [mgra],
@@ -124,7 +124,6 @@ DECLARE @qry NVARCHAR(max) = '
     '')
 '
 EXEC sp_executesql @qry;
-
 
 
 -- Year 2025 Series 16 -------------------------------------------------------
