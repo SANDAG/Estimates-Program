@@ -172,25 +172,14 @@ CREATE TABLE [outputs].[ase] (
 )
 GO
 
--- For purposes of data insertion speed, only non-zero ASE data is inserted into
--- [outputs].[ase]. In case you want the full table with zeros, you can use the below
--- function
-CREATE FUNCTION [outputs].[fn_ase_with_zeros](
+CREATE OR ALTER FUNCTION [outputs].[fn_ase_with_zeros] (
     @run_id INTEGER
-)
-RETURNS @ase_with_zeros TABLE (
-        [run_id] INTEGER NOT NULL,
-        [year] INTEGER NOT NULL,
-        [mgra] INTEGER NOT NULL,
-        [pop_type] NVARCHAR(75) NOT NULL,
-        [age_group] NVARCHAR(15) NOT NULL,
-        [sex] NVARCHAR(6) NOT NULL,
-        [ethnicity] NVARCHAR(50) NOT NULL,
-        [value] INTEGER NOT NULL
-    )
-AS
-BEGIN
-    INSERT INTO @ase_with_zeros
+) RETURNS TABLE AS RETURN (
+/*
+    For purposes of data insertion speed, only non-zero ASE data is inserted into
+    [outputs].[ase]. In case you want the full table with zeros, you can use the
+    below table valued function.
+*/
     SELECT
         [shell].[run_id],
         [shell].[year],
@@ -201,47 +190,23 @@ BEGIN
         [shell].[ethnicity],
         ISNULL([ase].[value], 0) AS [value]
     FROM (
-            SELECT
-                [run_id].[run_id],
-                [year].[year],
-                [mgra].[mgra],
-                [pop_type].[pop_type],
-                [age_group].[age_group],
-                [sex].[sex],
-                [ethnicity].[ethnicity]
-            FROM (VALUES(@run_id)) AS [run_id]([run_id])
-            CROSS JOIN (
-                SELECT DISTINCT [year]
-                FROM [outputs].[ase]
-                WHERE [run_id] = @run_id
-            ) AS [year]
-            CROSS JOIN (
-                SELECT DISTINCT [mgra]
-                FROM [inputs].[mgra]
-                WHERE [run_id] = @run_id
-            ) AS [mgra]
-            CROSS JOIN (
-                SELECT DISTINCT [pop_type]
-                FROM [outputs].[ase]
-                WHERE [run_id] = @run_id
-            ) AS [pop_type]
-            CROSS JOIN (
-                SELECT DISTINCT [age_group]
-                FROM [outputs].[ase]
-                WHERE [run_id] = @run_id
-            ) AS [age_group]
-            CROSS JOIN (
-                SELECT DISTINCT [sex]
-                FROM [outputs].[ase]
-                WHERE [run_id] = @run_id
-            ) AS [sex]
-            CROSS JOIN (
-                SELECT DISTINCT [ethnicity]
-                FROM [outputs].[ase]
-                WHERE [run_id] = @run_id
-            ) AS [ethnicity]
-        ) AS [shell]
-    LEFT JOIN [outputs].[ase]
+        SELECT DISTINCT
+            [run_id],
+            [year],
+            [mgra],
+            [pop_type],
+            [age_group],
+            [sex],
+            [ethnicity]
+        FROM [inputs].[controls_ase]
+        CROSS JOIN (
+            SELECT DISTINCT [mgra]
+            FROM [inputs].[mgra]
+            WHERE [run_id] = @run_id
+        ) AS [mgra]
+        WHERE [run_id] = @run_id
+    ) AS [shell]
+    LEFT OUTER JOIN [outputs].[ase]
         ON [shell].[run_id] = [ase].[run_id]
         AND [shell].[year] = [ase].[year]
         AND [shell].[mgra] = [ase].[mgra]
@@ -249,8 +214,7 @@ BEGIN
         AND [shell].[age_group] = [ase].[age_group]
         AND [shell].[sex] = [ase].[sex]
         AND [shell].[ethnicity] = [ase].[ethnicity]
-    RETURN;
-END
+)
 GO
 
 CREATE TABLE [outputs].[gq] (
